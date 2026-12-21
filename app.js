@@ -5,7 +5,7 @@
   const COLORS = ['#6ee7b7', '#4ea8ff', '#c084fc', '#fb7185', '#fbbf24', '#34d399', '#f472b6', '#a3e635'];
   const QUICK_AMOUNTS = [5, 10, 25, 50, 100];
   const MAX_CENTS = 99999999999;
-  const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const currency = new Intl.NumberFormat('fr-CAD', { style: 'currency', currency: 'CAD' });
 
   const el = {
     grandTotal: document.getElementById('grandTotal'),
