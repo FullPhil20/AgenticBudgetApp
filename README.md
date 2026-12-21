@@ -32,11 +32,14 @@ A small budgeting app that runs in Safari on iPhone and can be installed to the 
 
 ## Configuration
 
-The currency is USD by default. To change it, edit the `currency` formatter near the top of `app.js`:
+The locale and currency are set near the top of `app.js`:
 
 ```js
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const LOCALE = 'fr-CA';       // valid BCP 47 tag, e.g. en-US, fr-CA
+const CURRENCY_CODE = 'CAD';  // ISO 4217 code, e.g. USD, CAD, EUR
 ```
+
+Use a valid locale tag such as `fr-CA` — `fr-CAD` is invalid and will stop the app from loading. Formatting falls back safely if a browser rejects the tag.
 
 ## Local data and backups
 

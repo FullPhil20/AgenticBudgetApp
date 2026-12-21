@@ -765,6 +765,21 @@ input:focus-visible {
   transform: translateY(0);
 }
 
+.boot-error {
+  position: fixed;
+  z-index: 50;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 12px;
+  left: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--danger);
+  border-radius: 12px;
+  background: #5a1626;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+
 @media (min-width: 700px) {
   .sheet {
     right: auto;

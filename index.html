@@ -172,7 +172,26 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="boot-error" id="bootError" role="alert" hidden></div>
 
+  <script>
+    (function () {
+      window.__budgetBooted = false;
+      window.addEventListener('error', function (event) {
+        var box = document.getElementById('bootError');
+        if (!box) return;
+        box.hidden = false;
+        box.textContent = 'App error: ' + (event.message || 'unknown') + ' — try a hard refresh.';
+      });
+      setTimeout(function () {
+        if (window.__budgetBooted) return;
+        var box = document.getElementById('bootError');
+        if (!box) return;
+        box.hidden = false;
+        box.textContent = 'The app script did not load. Disable tracker/VPN protection for this site and refresh.';
+      }, 2500);
+    }());
+  </script>
   <script src="app.js" defer></script>
 </body>
 </html>

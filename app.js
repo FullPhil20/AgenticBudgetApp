@@ -5,7 +5,20 @@
   const COLORS = ['#6ee7b7', '#4ea8ff', '#c084fc', '#fb7185', '#fbbf24', '#34d399', '#f472b6', '#a3e635'];
   const QUICK_AMOUNTS = [5, 10, 25, 50, 100];
   const MAX_CENTS = 99999999999;
-  const currency = new Intl.NumberFormat('fr-CAD', { style: 'currency', currency: 'CAD' });
+  const LOCALE = 'fr-CA';
+  const CURRENCY_CODE = 'CAD';
+
+  let currency;
+  try {
+    currency = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY_CODE });
+  } catch (error) {
+    currency = {
+      format: function (value) {
+        const sign = value < 0 ? '-' : '';
+        return sign + '$' + Math.abs(value).toFixed(2);
+      }
+    };
+  }
 
   const el = {
     grandTotal: document.getElementById('grandTotal'),
@@ -149,6 +162,23 @@
     return state.categories.find(function (category) { return category.id === id; });
   }
 
+  function on(target, type, handler) {
+    if (target && typeof target.addEventListener === 'function') target.addEventListener(type, handler);
+  }
+
+  function setChildren(parent, nodes) {
+    if (!parent) return;
+    const list = Array.isArray(nodes) ? nodes : [nodes];
+    if (typeof parent.replaceChildren === 'function') {
+      parent.replaceChildren.apply(parent, list);
+      return;
+    }
+    while (parent.firstChild) parent.removeChild(parent.firstChild);
+    list.forEach(function (node) {
+      if (node) parent.appendChild(node);
+    });
+  }
+
   function render() {
     const total = state.categories.reduce(function (sum, category) { return sum + category.cents; }, 0);
     const count = state.categories.length;
@@ -170,11 +200,11 @@
     renderAlerts(under);
 
     const cards = state.categories.map(createCategoryCard);
-    el.categoryList.replaceChildren.apply(el.categoryList, cards);
+    setChildren(el.categoryList, cards);
 
     el.activitySection.hidden = state.activity.length === 0;
     const items = state.activity.slice(0, 6).map(createActivityItem);
-    el.activityList.replaceChildren.apply(el.activityList, items);
+    setChildren(el.activityList, items);
     renderBackupStatus();
   }
 
@@ -183,7 +213,7 @@
       const ok = document.createElement('p');
       ok.className = 'alert-ok';
       ok.textContent = '✓ All categories are on track';
-      el.alertContent.replaceChildren(ok);
+      setChildren(el.alertContent, ok);
       return;
     }
 
@@ -207,7 +237,7 @@
       row.append(dot, name, amount);
       return row;
     });
-    el.alertContent.replaceChildren.apply(el.alertContent, items);
+    setChildren(el.alertContent, items);
   }
 
   function renderBackupStatus() {
@@ -218,7 +248,12 @@
     }
 
     const days = Math.floor((Date.now() - state.lastBackupAt) / 86400000);
-    const date = new Date(state.lastBackupAt).toLocaleString();
+    let date;
+    try {
+      date = new Date(state.lastBackupAt).toLocaleString(LOCALE);
+    } catch (error) {
+      date = new Date(state.lastBackupAt).toISOString().slice(0, 16).replace('T', ' ');
+    }
     el.backupStatus.textContent = 'Last backup: ' + date + (days >= 7 ? ' — save a fresh copy soon.' : '');
     el.backupStatus.classList.toggle('warning', days >= 7);
   }
@@ -339,7 +374,7 @@
       button.setAttribute('aria-pressed', String(color === selectedColor));
       return button;
     });
-    el.colorOptions.replaceChildren.apply(el.colorOptions, options);
+    setChildren(el.colorOptions, options);
   }
 
   function renderQuickAmounts(container) {
@@ -351,7 +386,7 @@
       chip.dataset.value = String(value);
       return chip;
     });
-    container.replaceChildren.apply(container, chips);
+    setChildren(container, chips);
   }
 
   function hideInactiveSheets(except) {
@@ -446,7 +481,7 @@
       option.textContent = category.name + ' (' + money(category.cents) + ')';
       return option;
     });
-    select.replaceChildren.apply(select, options);
+    setChildren(select, options);
   }
 
   function updateTransferHint() {
@@ -718,22 +753,24 @@
     reader.readAsText(file);
   }
 
-  el.addCategoryButton.addEventListener('click', function () { openCategoryEditor('create'); });
-  el.transferButton.addEventListener('click', openTransferSheet);
-  el.confirmTransferButton.addEventListener('click', handleTransfer);
-  el.exportButton.addEventListener('click', exportBackup);
-  el.importButton.addEventListener('click', function () { el.importFileInput.click(); });
-  el.importFileInput.addEventListener('change', importBackup);
+  on(el.addCategoryButton, 'click', function () { openCategoryEditor('create'); });
+  on(el.transferButton, 'click', openTransferSheet);
+  on(el.confirmTransferButton, 'click', handleTransfer);
+  on(el.exportButton, 'click', exportBackup);
+  on(el.importButton, 'click', function () {
+    if (el.importFileInput) el.importFileInput.click();
+  });
+  on(el.importFileInput, 'change', importBackup);
 
-  el.transferFromSelect.addEventListener('change', function () {
+  on(el.transferFromSelect, 'change', function () {
     clearError(el.transferError);
     updateTransferHint();
   });
 
-  el.transferToSelect.addEventListener('change', function () { clearError(el.transferError); });
-  el.transferAmountInput.addEventListener('input', function () { clearError(el.transferError); });
+  on(el.transferToSelect, 'change', function () { clearError(el.transferError); });
+  on(el.transferAmountInput, 'input', function () { clearError(el.transferError); });
 
-  el.transferQuickAmounts.addEventListener('click', function (event) {
+  on(el.transferQuickAmounts, 'click', function (event) {
     const chip = event.target.closest('button[data-value]');
     if (!chip) return;
     el.transferAmountInput.value = chip.dataset.value;
@@ -741,7 +778,7 @@
     el.transferAmountInput.focus();
   });
 
-  el.categoryList.addEventListener('click', function (event) {
+  on(el.categoryList, 'click', function (event) {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const action = button.dataset.action;
@@ -749,7 +786,7 @@
     if (action === 'options') openOptions(button.dataset.id);
   });
 
-  el.colorOptions.addEventListener('click', function (event) {
+  on(el.colorOptions, 'click', function (event) {
     const button = event.target.closest('button[data-color]');
     if (!button) return;
     selectedColor = button.dataset.color;
@@ -760,7 +797,7 @@
     });
   });
 
-  el.quickAmounts.addEventListener('click', function (event) {
+  on(el.quickAmounts, 'click', function (event) {
     const chip = event.target.closest('button[data-value]');
     if (!chip) return;
     el.amountInput.value = chip.dataset.value;
@@ -768,9 +805,9 @@
     el.amountInput.focus();
   });
 
-  el.saveCategoryButton.addEventListener('click', handleSaveCategory);
-  el.confirmAmountButton.addEventListener('click', handleConfirmAmount);
-  el.editCategoryButton.addEventListener('click', function () {
+  on(el.saveCategoryButton, 'click', handleSaveCategory);
+  on(el.confirmAmountButton, 'click', handleConfirmAmount);
+  on(el.editCategoryButton, 'click', function () {
     const id = targetId;
     const trigger = Array.prototype.find.call(
       el.categoryList.querySelectorAll('button[data-action="options"]'),
@@ -779,9 +816,9 @@
     openCategoryEditor('edit', id);
     if (trigger) lastFocused = trigger;
   });
-  el.deleteCategoryButton.addEventListener('click', handleDeleteCategory);
+  on(el.deleteCategoryButton, 'click', handleDeleteCategory);
 
-  el.backdrop.addEventListener('click', function () { closeSheet(); });
+  on(el.backdrop, 'click', function () { closeSheet(); });
 
   document.addEventListener('click', function (event) {
     if (event.target.closest('[data-close]')) closeSheet();
@@ -808,8 +845,8 @@
     }
   });
 
-  el.categoryNameInput.addEventListener('input', function () { clearError(el.categoryError); });
-  el.amountInput.addEventListener('input', function () { clearError(el.amountError); });
+  on(el.categoryNameInput, 'input', function () { clearError(el.categoryError); });
+  on(el.amountInput, 'input', function () { clearError(el.amountError); });
 
   [el.categoryNameInput, el.amountInput, el.transferAmountInput].forEach(function (input) {
     input.addEventListener('keydown', function (event) {
@@ -831,4 +868,5 @@
   }
 
   render();
+  window.__budgetBooted = true;
 })();

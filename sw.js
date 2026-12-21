@@ -1,4 +1,4 @@
-const CACHE_NAME = 'budget-app-v3';
+const CACHE_NAME = 'budget-app-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -37,33 +37,23 @@ self.addEventListener('fetch', function (event) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then(function (response) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(function (cache) { cache.put('./index.html', copy); });
-          return response;
-        })
-        .catch(function () {
-          return caches.match('./index.html').then(function (cached) {
-            return cached || new Response('Offline', { status: 503, statusText: 'Offline' });
-          });
-        })
-    );
-    return;
-  }
-
   event.respondWith(
-    caches.match(request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(request).then(function (response) {
+    fetch(request)
+      .then(function (response) {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(function (cache) { cache.put(request, copy); });
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(request.mode === 'navigate' ? './index.html' : request, copy);
+          });
         }
         return response;
-      });
-    })
+      })
+      .catch(function () {
+        return caches.match(request).then(function (cached) {
+          if (cached) return cached;
+          if (request.mode === 'navigate') return caches.match('./index.html');
+          return new Response('Offline', { status: 503, statusText: 'Offline' });
+        });
+      })
   );
 });
