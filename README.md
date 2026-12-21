@@ -1,2 +1,2 @@
 # AgenticBudgetApp
-OpenCOde app building test. Budgetting app.
+OpenCode app building test. Budgetting app.
