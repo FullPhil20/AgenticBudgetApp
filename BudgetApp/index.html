@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Budget">
+  <meta name="description" content="A simple, offline budgeting app for your iPhone.">
+  <title>Budget</title>
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">$</span>
+        <span>Budget</span>
+      </div>
+      <span class="topbar-tag">Personal tracker</span>
+    </header>
+
+    <main>
+      <section class="summary" aria-labelledby="totalLabel">
+        <p class="eyebrow" id="totalLabel">All categories</p>
+        <p class="grand-total" id="grandTotal" aria-live="polite" aria-describedby="totalLabel">$0.00</p>
+        <p class="summary-meta" id="summaryMeta">No categories yet</p>
+      </section>
+
+      <div class="primary-actions">
+        <button class="primary-button" id="addCategoryButton" type="button">
+          <span class="plus" aria-hidden="true">+</span>
+          New category
+        </button>
+        <button class="secondary-button action-button" id="transferButton" type="button">
+          <span aria-hidden="true">⇄</span>
+          Move funds
+        </button>
+      </div>
+
+      <section class="alerts" id="alertSection" aria-labelledby="alertHeading">
+        <div class="section-heading">
+          <h2 id="alertHeading">Alert zone</h2>
+          <span class="count-pill alert-pill" id="alertCount">0</span>
+        </div>
+        <div class="alert-content" id="alertContent" aria-live="polite"></div>
+      </section>
+
+      <section class="categories" aria-labelledby="categoriesHeading">
+        <div class="section-heading">
+          <h2 id="categoriesHeading">Categories</h2>
+          <span class="count-pill" id="categoryCount">0</span>
+        </div>
+
+        <div class="category-list" id="categoryList"></div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-icon" aria-hidden="true">✦</div>
+          <h3>Nothing to track yet</h3>
+          <p>Create a category like Groceries or Rent, then add money to see your totals grow.</p>
+        </div>
+      </section>
+
+      <section class="activity" id="activitySection" aria-labelledby="activityHeading" hidden>
+        <div class="section-heading">
+          <h2 id="activityHeading">Recent activity</h2>
+        </div>
+        <ul class="activity-list" id="activityList"></ul>
+      </section>
+
+      <section class="backup" aria-labelledby="backupHeading">
+        <div class="section-heading">
+          <h2 id="backupHeading">Backup</h2>
+        </div>
+        <div class="backup-card">
+          <p class="backup-status warning" id="backupStatus" aria-live="polite">No backup saved yet.</p>
+          <div class="backup-actions">
+            <button class="secondary-button" id="exportButton" type="button">Save backup file</button>
+            <button class="secondary-button" id="importButton" type="button">Restore backup</button>
+          </div>
+          <input type="file" id="importFileInput" accept="application/json,.json" hidden>
+          <p class="backup-note">On iPhone, choose <strong>Save to Files</strong> in the share sheet. Keep that file somewhere safe — it survives clearing browsing data.</p>
+        </div>
+      </section>
+
+      <p class="footer-note">Saved on this device · Works offline</p>
+    </main>
+  </div>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+
+  <!-- Create / rename category -->
+  <div class="sheet" id="categorySheet" role="dialog" aria-modal="true" aria-labelledby="categorySheetTitle" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 id="categorySheetTitle">New category</h2>
+    <label class="field-label" for="categoryNameInput">Name</label>
+    <input class="text-input" id="categoryNameInput" type="text" maxlength="32" autocomplete="off" placeholder="e.g. Groceries" enterkeyhint="done">
+    <p class="input-error" id="categoryError" role="alert" hidden></p>
+
+    <fieldset class="color-field">
+      <legend>Color</legend>
+      <div class="color-options" id="colorOptions"></div>
+    </fieldset>
+
+    <div class="sheet-actions">
+      <button class="secondary-button" type="button" data-close>Cancel</button>
+      <button class="primary-button" id="saveCategoryButton" type="button">Create category</button>
+    </div>
+  </div>
+
+  <!-- Add / subtract money -->
+  <div class="sheet" id="amountSheet" role="dialog" aria-modal="true" aria-labelledby="amountSheetTitle" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 id="amountSheetTitle">Add money</h2>
+    <p class="sheet-subtitle" id="amountSheetSubtitle"></p>
+    <label class="field-label" for="amountInput">Amount</label>
+    <div class="amount-field">
+      <span class="currency-symbol" aria-hidden="true">$</span>
+      <input class="text-input amount-input" id="amountInput" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" enterkeyhint="done">
+    </div>
+    <p class="input-error" id="amountError" role="alert" hidden></p>
+
+    <div class="quick-amounts" id="quickAmounts" aria-label="Quick amounts"></div>
+
+    <div class="sheet-actions">
+      <button class="secondary-button" type="button" data-close>Cancel</button>
+      <button class="primary-button" id="confirmAmountButton" type="button">Add money</button>
+    </div>
+  </div>
+
+  <!-- Move funds between categories -->
+  <div class="sheet" id="transferSheet" role="dialog" aria-modal="true" aria-labelledby="transferSheetTitle" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 id="transferSheetTitle">Move funds</h2>
+    <p class="sheet-subtitle">Shift money from one category to another. The overall total stays the same.</p>
+
+    <label class="field-label" for="transferFromSelect">From</label>
+    <select class="text-input select-input" id="transferFromSelect"></select>
+    <p class="balance-hint" id="transferFromHint"></p>
+
+    <label class="field-label" for="transferToSelect">To</label>
+    <select class="text-input select-input" id="transferToSelect"></select>
+
+    <label class="field-label" for="transferAmountInput">Amount</label>
+    <div class="amount-field">
+      <span class="currency-symbol" aria-hidden="true">$</span>
+      <input class="text-input amount-input" id="transferAmountInput" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" enterkeyhint="done">
+    </div>
+    <p class="input-error" id="transferError" role="alert" hidden></p>
+
+    <div class="quick-amounts" id="transferQuickAmounts" aria-label="Quick amounts"></div>
+
+    <div class="sheet-actions">
+      <button class="secondary-button" type="button" data-close>Cancel</button>
+      <button class="primary-button" id="confirmTransferButton" type="button">Move funds</button>
+    </div>
+  </div>
+
+  <!-- Category options -->
+  <div class="sheet" id="optionsSheet" role="dialog" aria-modal="true" aria-labelledby="optionsSheetTitle" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 id="optionsSheetTitle">Category options</h2>
+    <p class="sheet-subtitle" id="optionsSheetSubtitle"></p>
+    <button class="row-button" id="renameCategoryButton" type="button">Edit category <span aria-hidden="true">›</span></button>
+    <button class="row-button destructive" id="deleteCategoryButton" type="button">Delete category <span aria-hidden="true">›</span></button>
+    <div class="sheet-actions">
+      <button class="secondary-button" type="button" data-close>Close</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
